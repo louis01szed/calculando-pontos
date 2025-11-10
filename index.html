@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Verificador de Paridade e Fatorial</title>
+  <style>
+    :root{font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;line-height:1.4}
+    body{padding:24px;background:#f7fafc;color:#0f172a}
+    .card{max-width:720px;margin:0 auto;background:white;border-radius:12px;box-shadow:0 6px 20px rgba(2,6,23,0.08);padding:20px}
+    h1{font-size:20px;margin:0 0 6px}
+    p.lead{margin:0 0 16px;color:#334155}
+    label{display:block;margin-top:12px;font-weight:600}
+    input[type=number]{width:160px;padding:8px;border-radius:8px;border:1px solid #e2e8f0}
+    button{margin-top:12px;padding:10px 14px;border-radius:8px;border:0;background:#0ea5a4;color:white;font-weight:600;cursor:pointer}
+    .result{margin-top:16px;padding:12px;border-radius:8px;background:#f1f5f9;border:1px solid #e2e8f0}
+    pre{white-space:pre-wrap;word-break:break-word;margin:0}
+    .small{font-size:13px;color:#475569}
+    .error{color:#b91c1c;font-weight:700}
+    footer{margin-top:18px;font-size:13px;color:#64748b}
+    .copy-btn{margin-left:8px;padding:6px 8px;border-radius:6px;border:0;background:#6366f1;color:white;cursor:pointer}
+  </style>
+</head>
+<body>
+  <main class="card" role="main">
+    <h1>Verificador de Paridade e Fatorial</h1>
+    <p class="lead">Cole este arquivo HTML no seu repositório do GitHub (ex.: <code>paridade_e_fatorial.html</code>). Abra-o no navegador para usar. O programa pede um número inteiro, mostra se é par/ímpar e calcula o fatorial.</p>
+
+    <label for="n">Digite um número inteiro:</label>
+    <input id="n" type="number" step="1" value="5" aria-label="Número inteiro" />
+
+    <div>
+      <button id="run">Calcular</button>
+      <button id="clear">Limpar</button>
+    </div>
+
+    <div class="result" id="output" aria-live="polite" hidden>
+      <div id="parity" class="small"></div>
+      <div id="factorial" style="margin-top:8px"></div>
+      <div style="margin-top:8px">
+        <button id="copyResult" class="copy-btn">Copiar resultado</button>
+      </div>
+    </div>
+
+    <div id="error" class="error" style="margin-top:12px;display:none"></div>
+
+    <footer>
+      <p class="small">Observações: fatorial de números negativos não é definido. Para números grandes, o resultado pode crescer muito — este exemplo utiliza <code>BigInt</code> para suportar valores grandes, mas cuidado com limites do navegador.</p>
+      <p class="small">Criado por Luiz</p>
+    </footer>
+  </main>
+
+  <script>
+    // Funções utilitárias
+    function isIntegerString(s){
+      // aceita sinais +/-, sem casas decimais
+      return /^[-+]?\d+$/.test(String(s).trim());
+    }
+
+    function factorialBigInt(n){
+      // n é um número inteiro >= 0 (Number)
+      // usamos BigInt para multiplicações seguras com inteiros grandes
+      let res = 1n;
+      for(let i = 2n; i <= BigInt(n); i++) res *= i;
+      return res;
+    }
+
+    // DOM
+    const input = document.getElementById('n');
+    const runBtn = document.getElementById('run');
+    const clearBtn = document.getElementById('clear');
+    const output = document.getElementById('output');
+    const parityEl = document.getElementById('parity');
+    const factorialEl = document.getElementById('factorial');
+    const errorEl = document.getElementById('error');
+    const copyBtn = document.getElementById('copyResult');
+
+    function showError(msg){ errorEl.textContent = msg; errorEl.style.display = 'block'; output.hidden = true; }
+    function clearError(){ errorEl.style.display = 'none'; errorEl.textContent = ''; }
+
+    runBtn.addEventListener('click', () => {
+      clearError();
+      const raw = input.value;
+      if(!isIntegerString(raw)){
+        showError('Por favor, digite um número inteiro válido.');
+        return;
+      }
+      const n = Number(raw);
+      if(!Number.isFinite(n)){
+        showError('Número inválido.');
+        return;
+      }
+      if(!Number.isInteger(n)){
+        showError('Por favor, digite um inteiro (sem casas decimais).');
+        return;
+      }
+
+      // Paridade
+      const parity = (n % 2 === 0) ? 'par' : 'ímpar';
+      parityEl.textContent = `O número ${n} é ${parity}.`;
+
+      // Fatorial
+      if(n < 0){
+        factorialEl.innerHTML = '<span class="error">Fatorial não definido para números negativos.</span>';
+      } else if(n === 0){
+        factorialEl.innerHTML = '<pre>O fatorial de 0 é 1.</pre>';
+      } else if(n > 2000){
+        factorialEl.innerHTML = '<span class="small">Número muito grande — cálculo cancelado para evitar travamento do navegador. Tente um valor menor (ex.: <= 2000).</span>';
+      } else {
+        const fact = factorialBigInt(n);
+        factorialEl.innerHTML = `<pre>O fatorial de ${n} é ${fact.toString()}.</pre>`;
+      }
+
+      output.hidden = false;
+    });
+
+    clearBtn.addEventListener('click', () => {
+      input.value = '';
+      output.hidden = true;
+      clearError();
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      try{
+        const text = parityEl.textContent + '\n' + (factorialEl.textContent || '');
+        await navigator.clipboard.writeText(text);
+        copyBtn.textContent = 'Copiado!';
+        setTimeout(()=>copyBtn.textContent = 'Copiar resultado', 1500);
+      }catch(e){
+        copyBtn.textContent = 'Erro ao copiar';
+        setTimeout(()=>copyBtn.textContent = 'Copiar resultado', 1500);
+      }
+    });
+
+    input.addEventListener('keypress', (ev) => {
+      if(ev.key === 'Enter') runBtn.click();
+    });
+  </script>
+</body>
+</html>
